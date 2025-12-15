@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Offline Attendance — Single File (Student + Staff)</title>
+<style>
+  :root{
+    --brand: #3546d4;
+    --muted: #f3f5fc;
+    --card: #ffffff;
+    --accent: #e8ecff;
+    --danger: #d9534f;
+    --ok: #2e8b57;
+  }
+  *{box-sizing:border-box}
+  body{font-family: Arial, Helvetica, sans-serif; margin:0; background:var(--muted); color:#222}
+  .topbar{background:var(--brand); color:#fff; padding:14px 18px; text-align:center; font-weight:700}
+  .container{max-width:1100px; margin:20px auto; padding:10px}
+  .card{background:var(--card); border-radius:10px; padding:18px; box-shadow:0 8px 20px rgba(0,0,0,0.06)}
+  .row{display:flex; gap:12px; align-items:center; margin-top:12px; flex-wrap:wrap}
+  .btn{background:var(--brand); color:#fff; border:none; padding:10px 14px; border-radius:8px; cursor:pointer; font-weight:700}
+  .btn.secondary{background:#6c6f86}
+  .btn.warn{background:var(--danger)}
+  h1,h2{color:var(--brand); margin:0}
+  p.muted{color:#666}
+  input.small{padding:8px; border-radius:6px; border:1px solid #ddd}
+  .tabs{display:flex; gap:10px; margin:12px 0; flex-wrap:wrap}
+  .tab{padding:8px 12px; background:var(--accent); border-radius:8px; cursor:pointer; font-weight:700}
+  .tab.active{background:var(--brand); color:white}
+  table{width:100%; border-collapse:collapse; margin-top:12px}
+  th,td{padding:12px; border-bottom:1px solid #eee; text-align:left}
+  .radio{transform:scale(1.2)}
+  .right{margin-left:auto; display:flex; gap:8px; align-items:center}
+  .low{color:var(--danger); font-weight:800}
+  .ok{color:var(--ok); font-weight:700}
+  .hidden{display:none}
+  .notice{padding:10px; border-radius:8px; margin-top:10px}
+  .notice.warn{background:#fff2f2; color:var(--danger); border:1px solid #f0c0c0}
+  .notice.ok{background:#f2fff4; color:var(--ok); border:1px solid #c8f0d1}
+  @media (max-width:760px){
+    .row{flex-direction:column; align-items:stretch}
+    .right{margin-left:0}
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">Staff Attendance Dashboard (Blue theme)</div>
+  <div class="container">
+
+    <!-- LOGIN CARD -->
+    <section id="loginCard" class="card">
+      <h1>Welcome</h1>
+      <p class="muted">Choose your role to continue (no passwords):</p>
+      <div class="row" style="margin-top:18px">
+        <button class="btn" onclick="openStudentLogin()">Student</button>
+        <button class="btn" onclick="openStaffMenu()">Staff</button>
+      </div>
+    </section>
+
+    <!-- STUDENT LOGIN / VIEW -->
+    <section id="studentCard" class="card hidden" style="margin-top:18px">
+      <h2>Student — Check Attendance</h2>
+      <p class="muted">Enter your roll number to see attendance percentage.</p>
+
+      <div class="row">
+        <input id="studentRoll" class="small" placeholder="Enter roll no (e.g. A101)"/>
+        <button class="btn" onclick="studentLookup()">Check</button>
+        <button class="btn secondary" onclick="backToLogin()">Back</button>
+      </div>
+
+      <div id="studentResult" class="hidden notice" style="margin-top:14px"></div>
+    </section>
+
+    <!-- STAFF MENU -->
+    <section id="staffMenu" class="card hidden" style="margin-top:18px">
+      <h2>Staff — Select Action</h2>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" onclick="openStaffCheck()">Check Attendance</button>
+        <button class="btn" onclick="openStaffMark()">Mark Attendance</button>
+        <button class="btn secondary" onclick="backToLogin()">Back</button>
+      </div>
+    </section>
+
+    <!-- STAFF CHECK ATTENDANCE -->
+    <section id="staffCheck" class="card hidden" style="margin-top:18px">
+      <h2>Staff — Check Attendance</h2>
+      <p class="muted">Select a department to view class attendance. Use search to find a specific student.</p>
+
+      <div class="row">
+        <label>Department:
+          <select id="checkDept" class="small" onchange="renderCheckTable()"></select>
+        </label>
+
+        <label>Search (roll or name):
+          <input id="checkSearch" class="small" placeholder="Search roll or name" oninput="renderCheckTable()"/>
+        </label>
+
+        <div class="right">
+          <button class="btn secondary" onclick="backToStaffMenu()">Back</button>
+          <button class="btn" onclick="exportCurrentDepartmentReport()">Export CSV</button>
+        </div>
+      </div>
+
+      <div id="checkTableWrap" style="margin-top:14px">
+        <table id="checkTable">
+          <thead><tr><th>Roll No</th><th>Name</th><th>Present Days</th><th>Total Days</th><th>Percentage</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- STAFF MARK ATTENDANCE -->
+    <section id="staffMark" class="card hidden" style="margin-top:18px">
+      <h2>Staff — Mark Attendance</h2>
+      <p class="muted">Select a department (or "All departments"), then pick a class and mark present/absent. Save for the selected date.</p>
+
+      <div class="row">
+        <label>Department:
+          <select id="markDept" class="small" onchange="renderMarkClassOptions()"></select>
+        </label>
+
+        <label>Class:
+          <select id="markClass" class="small"></select>
+        </label>
+
+        <label>Date:
+          <input id="markDate" type="date" class="small"/>
+        </label>
+
+        <div class="right">
+          <button class="btn secondary" onclick="backToStaffMenu()">Back</button>
+          <button class="btn" onclick="saveMarkedAttendance()">Save Attendance</button>
+        </div>
+      </div>
+
+      <div id="markTableWrap" style="margin-top:14px">
+        <table id="markTable">
+          <thead><tr><th>Roll No</th><th>Name</th><th>Present</th><th>Absent</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- FOOTER / INFO -->
+    <section class="card" style="margin-top:18px">
+      <p class="muted">Notes: Data saved to browser localStorage (offline). You can open Developer Tools → Application → Local Storage to inspect saved attendance.</p>
+    </section>
+  </div>
+
+<script>
+/* -------------------------
+   SAMPLE DATA (editable)
+   ------------------------- */
+const CLASSES = {
+  "CSE-A": [
+    { roll: "A101", name: "Arun Kumar" },
+    { roll: "A102", name: "Bhuvana" },
+    { roll: "A103", name: "Charan" }
+  ],
+  "CSE-B": [
+    { roll: "B201", name: "Harish" },
+    { roll: "B202", name: "Karthika" },
+    { roll: "B203", name: "Manoj" }
+  ],
+  "CSE-C": [
+    { roll: "C301", name: "Praveen" },
+    { roll: "C302", name: "Sahana" },
+    { roll: "C303", name: "Nisha" }
+  ]
+};
+// departments mapping: for simplicity, departments == class groups above
+const DEPARTMENTS = ["CSE-A","CSE-B","CSE-C"]; // shown in dropdowns
+
+// localStorage key
+const LS_KEY = "attendance_singlefile_v2";
+// attendance structure:
+// {
+//   classes: {
+//     "CSE-A": { totals: { "A101": {present:2, total:3}, ... }, savedDates: { "2025-09-27": ["A101","A103"], ... } },
+//     ...
+//   }
+// }
+
+/* -------------------------
+   Storage helpers
+   ------------------------- */
+function getStore(){
+  const raw = localStorage.getItem(LS_KEY);
+  if(!raw){
+    const init = { classes: {} };
+    localStorage.setItem(LS_KEY, JSON.stringify(init));
+    return init;
+  }
+  try { return JSON.parse(raw); } catch(e) { return { classes: {} }; }
+}
+function saveStore(st){ localStorage.setItem(LS_KEY, JSON.stringify(st)); }
+
+/* -------------------------
+   UI navigation helpers
+   ------------------------- */
+function hideAllSections(){
+  document.querySelectorAll('section.card').forEach(s => s.classList.add('hidden'));
+}
+function backToLogin(){ hideAllSections(); document.getElementById('loginCard').classList.remove('hidden'); }
+function backToStaffMenu(){ hideAllSections(); document.getElementById('staffMenu').classList.remove('hidden'); }
+
+/* -------------------------
+   Open flows
+   ------------------------- */
+function openStudentLogin(){
+  hideAllSections();
+  document.getElementById('studentCard').classList.remove('hidden');
+  document.getElementById('studentRoll').value = '';
+  document.getElementById('studentResult').classList.add('hidden');
+}
+
+function openStaffMenu(){
+  hideAllSections();
+  document.getElementById('staffMenu').classList.remove('hidden');
+}
+
+/* -------------------------
+   Student lookup
+   ------------------------- */
+function findStudentByRoll(roll){
+  if(!roll) return null;
+  for(const cls in CLASSES){
+    for(const s of CLASSES[cls]){
+      if(s.roll.toLowerCase() === roll.toLowerCase()) return { class: cls, student: s };
+    }
+  }
+  return null;
+}
+function studentLookup(){
+  const roll = document.getElementById('studentRoll').value.trim();
+  const resDiv = document.getElementById('studentResult');
+  resDiv.classList.add('hidden');
+  resDiv.innerHTML = '';
+  if(!roll){ alert('Please enter roll no.'); return; }
+
+  const found = findStudentByRoll(roll);
+  if(!found){ resDiv.className='notice warn'; resDiv.innerText = 'Roll not found in any class.'; resDiv.classList.remove('hidden'); return; }
+
+  const store = getStore();
+  const clsObj = store.classes[found.class] || { totals: {}, savedDates: {} };
+  const totals = clsObj.totals || {};
+  const t = totals[found.student.roll] || { present: 0, total: 0 };
+  // percentage safe integer calculation:
+  const present = Number(t.present || 0);
+  const total = Number(t.total || 0);
+  const percentage = total === 0 ? 100 : Math.round((present * 10000 / total) / 100); // integer-safe -> rounds to nearest
+  // show result
+  let html = `<strong>${found.student.name} (${found.student.roll}) — ${found.class}</strong><br/>`;
+  html += `Present days: ${present} • Total days: ${total} • Percentage: <span class="${percentage < 75 ? 'low' : 'ok'}">${percentage}%</span><br/>`;
+  if(percentage < 75) html += `<div style="margin-top:10px" class="notice warn">⚠️ Your attendance is below 75%. Please attend more classes.</div>`;
+  else html += `<div style="margin-top:10px" class="notice ok">✔ Your attendance is ${percentage}%, which is above the 75% threshold.</div>`;
+
+  resDiv.innerHTML = html;
+  resDiv.classList.remove('hidden');
+}
+
+/* -------------------------
+   STAFF CHECK: render dropdown & table
+   ------------------------- */
+function openStaffCheck(){
+  hideAllSections();
+  document.getElementById('staffCheck').classList.remove('hidden');
+  // populate departments
+  const sel = document.getElementById('checkDept'); sel.innerHTML = '';
+  DEPARTMENTS.forEach(d => {
+    const opt = document.createElement('option'); opt.value = d; opt.innerText = d; sel.appendChild(opt);
+  });
+  sel.value = DEPARTMENTS[0];
+  document.getElementById('checkSearch').value = '';
+  renderCheckTable();
+}
+function renderCheckTable(){
+  const dept = document.getElementById('checkDept').value;
+  const q = document.getElementById('checkSearch').value.trim().toLowerCase();
+  const tbody = document.querySelector('#checkTable tbody'); tbody.innerHTML = '';
+  const store = getStore();
+  const clsTotals = (store.classes && store.classes[dept] && store.classes[dept].totals) ? store.classes[dept].totals : {};
+  CLASSES[dept].forEach(s => {
+    const t = clsTotals[s.roll] || { present: 0, total: 0 };
+    const present = Number(t.present || 0);
+    const total = Number(t.total || 0);
+    const perc = total === 0 ? 100 : Math.round((present * 10000 / total) / 100);
+    const rowText = (s.roll + ' ' + s.name).toLowerCase();
+    if(q && !rowText.includes(q)) return; // filter
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${s.roll}</td><td>${s.name}</td><td>${present}</td><td>${total}</td><td class="${perc < 75 ? 'low' : 'ok'}">${perc}%</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* -------------------------
+   STAFF MARK: render options & table
+   ------------------------- */
+function openStaffMark(){
+  hideAllSections();
+  document.getElementById('staffMark').classList.remove('hidden');
+  // populate mark Dept (All or each department)
+  const sel = document.getElementById('markDept'); sel.innerHTML = '';
+  const optAll = document.createElement('option'); optAll.value = '__ALL__'; optAll.innerText = 'All departments'; sel.appendChild(optAll);
+  DEPARTMENTS.forEach(d => { const o=document.createElement('option'); o.value=d; o.innerText=d; sel.appendChild(o); });
+  sel.value = DEPARTMENTS[0];
+  renderMarkClassOptions();
+  document.getElementById('markDate').value = todayISO();
+  renderMarkTable();
+}
+function renderMarkClassOptions(){
+  const dept = document.getElementById('markDept').value;
+  const clsSel = document.getElementById('markClass'); clsSel.innerHTML = '';
+  if(dept === '__ALL__'){
+    // show all classes grouped
+    Object.keys(CLASSES).forEach(cls => {
+      const o = document.createElement('option'); o.value = cls; o.innerText = cls; clsSel.appendChild(o);
+    });
+  } else {
+    // only classes in that dept (we use dept==class here)
+    const o = document.createElement('option'); o.value = dept; o.innerText = dept; clsSel.appendChild(o);
+  }
+  renderMarkTable();
+}
+function renderMarkTable(){
+  const cls = document.getElementById('markClass').value;
+  const tbody = document.querySelector('#markTable tbody'); tbody.innerHTML = '';
+  if(!cls) return;
+  CLASSES[cls].forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${s.roll}</td><td>${s.name}</td>
+      <td><input class="radio" type="radio" name="att_${s.roll}" value="Present"></td>
+      <td><input class="radio" type="radio" name="att_${s.roll}" value="Absent"></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* -------------------------
+   Save attendance (staff marking)
+   ------------------------- */
+function saveMarkedAttendance(){
+  const cls = document.getElementById('markClass').value;
+  const date = document.getElementById('markDate').value;
+  if(!date){ alert('Please choose date'); return; }
+  if(!cls){ alert('No class selected'); return; }
+
+  const store = getStore();
+  store.classes[cls] = store.classes[cls] || { totals: {}, savedDates: {} };
+  const classObj = store.classes[cls];
+
+  // detect previous save for this date
+  if(classObj.savedDates && classObj.savedDates[date]){
+    if(!confirm(`Attendance already saved for ${cls} on ${date}. Overwrite?`)) return;
+    // revert previous counts
+    const prevPresent = classObj.savedDates[date] || [];
+    // decrement totals for everyone based on prev state
+    const allRolls = CLASSES[cls].map(s=>s.roll);
+    allRolls.forEach(r => {
+      classObj.totals[r] = classObj.totals[r] || { present:0, total:0 };
+      // if in prevPresent => decrement present & total
+      if(prevPresent.includes(r)){
+        classObj.totals[r].present = Math.max(0, classObj.totals[r].present - 1);
+      }
+      // decrement total for every student (we previously incremented total)
+      classObj.totals[r].total = Math.max(0, classObj.totals[r].total - 1);
+    });
+  }
+
+  // read radio buttons and collect present list
+  const presentList = [];
+  CLASSES[cls].forEach(s => {
+    const els = document.getElementsByName('att_' + s.roll);
+    let present = false;
+    for(const e of els){ if(e.checked && e.value === 'Present'){ present=true; break; } }
+    // update totals: increase total by 1 for everyone
+    classObj.totals[s.roll] = classObj.totals[s.roll] || { present:0, total:0 };
+    classObj.totals[s.roll].total += 1;
+    if(present){
+      classObj.totals[s.roll].present += 1;
+      presentList.push(s.roll);
+    }
+  });
+
+  // save present list for this date
+  classObj.savedDates[date] = presentList;
+  saveStore(store);
+
+  alert(`Attendance saved for ${cls} on ${date}.`);
+}
+
+/* -------------------------
+   Utilities & export
+   ------------------------- */
+function todayISO(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function exportCurrentDepartmentReport(){
+  const dept = document.getElementById('checkDept').value;
+  const store = getStore();
+  const totals = (store.classes && store.classes[dept] && store.classes[dept].totals) ? store.classes[dept].totals : {};
+  const rows = [['Roll','Name','Present','Total','Percentage']];
+  CLASSES[dept].forEach(s=>{
+    const t = totals[s.roll] || { present:0, total:0 };
+    const present = Number(t.present || 0);
+    const total = Number(t.total || 0);
+    const perc = total === 0 ? 100 : Math.round((present * 10000 / total) / 100);
+    rows.push([s.roll, s.name, present, total, perc + '%']);
+  });
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `${dept}_report.csv`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+/* -------------------------
+   Initialization: wire up events & default state
+   ------------------------- */
+(function init(){
+  // Initially show login
+  backToLogin();
+
+  // wire: when markClass changes, render table
+  document.getElementById('markClass').addEventListener('change', renderMarkTable);
+  // wire: when markDept changes, update class options
+  document.getElementById('markDept').addEventListener('change', renderMarkClassOptions);
+
+  // ensure markDate default to today
+  document.getElementById('markDate').value = todayISO();
+
+  // Pre-create store keys for classes so percentages show 100% by default (no days yet)
+  const st = getStore();
+  Object.keys(CLASSES).forEach(c=>{
+    st.classes[c] = st.classes[c] || { totals: {}, savedDates: {} };
+    CLASSES[c].forEach(s => { st.classes[c].totals[s.roll] = st.classes[c].totals[s.roll] || { present: 0, total: 0 }; });
+  });
+  saveStore(st);
+})();
+</script>
+</body>
+</html>

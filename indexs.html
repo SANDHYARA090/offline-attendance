@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Staff Attendance Dashboard</title>
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-contrast: #ffffff;
+      --border: #e5e7eb;
+      --accent: #eef2ff;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover {
+      border-color: #cbd5e1;
+      transform: translateY(-1px);
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: #c7d2fe;
+      color: var(--primary);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .timestamp {
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+    }
+    thead th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    tbody td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr:hover {
+      background: #fafafa;
+    }
+
+    .status-group {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+    .radio {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .radio input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      padding: 14px 16px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: #cbd5e1; }
+    .btn.primary {
+      background: var(--primary);
+      color: var(--primary-contrast);
+      border-color: var(--primary);
+    }
+    .btn.primary:hover {
+      filter: brightness(0.95);
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Staff Attendance Dashboard</h1>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" aria-label="Class selection">
+      <button class="tab-btn active" data-target="cse-a">Class CSE-A</button>
+      <button class="tab-btn" data-target="cse-b">Class CSE-B</button>
+      <button class="tab-btn" data-target="cse-c">Class CSE-C</button>
+    </nav>
+
+    <!-- CSE-A -->
+    <section id="cse-a" class="card" role="region" aria-labelledby="title-a">
+      <div class="card-header">
+        <h2 id="title-a" class="card-title">CSE-A Attendance</h2>
+        <div class="timestamp">9:12 PM · 11/29/2025</div>
+      </div>
+
+      <div class="table-wrap">
+        <table aria-describedby="title-a">
+          <thead>
+            <tr>
+              <th scope="col">Roll No</th>
+              <th scope="col">Name</th>
+              <th scope="col">Present</th>
+              <th scope="col">Absent</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-a">
+            <tr data-roll="A101">
+              <td>A101</td>
+              <td>Arun Kumar</td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="A101" value="Present" />
+                  Present
+                </label>
+              </td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="A101" value="Absent" />
+                  Absent
+                </label>
+              </td>
+            </tr>
+            <tr data-roll="A102">
+              <td>A102</td>
+              <td>Bhuvana</td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="A102" value="Present" />
+                  Present
+                </label>
+              </td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="A102" value="Absent" />
+                  Absent
+                </label>
+              </td>
+            </tr>
+            <tr data-roll="A103">
+              <td>A103</td>
+              <td>Charan</td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="A103" value="Present" />
+                  Present
+                </label>
+              </td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="A103" value="Absent" />
+                  Absent
+                </label>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="submit-a">Submit Attendance</button>
+        <button class="btn" id="clear-a">Clear</button>
+      </div>
+    </section>
+
+    <!-- CSE-B -->
+    <section id="cse-b" class="card hidden" role="region" aria-labelledby="title-b">
+      <div class="card-header">
+        <h2 id="title-b" class="card-title">CSE-B Attendance</h2>
+        <div class="timestamp" id="timestamp-b"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table aria-describedby="title-b">
+          <thead>
+            <tr>
+              <th scope="col">Roll No</th>
+              <th scope="col">Name</th>
+              <th scope="col">Present</th>
+              <th scope="col">Absent</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-b">
+            <!-- Add your CSE-B students here -->
+            <tr data-roll="B101">
+              <td>B101</td>
+              <td>Deepa</td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="B101" value="Present" />
+                  Present
+                </label>
+              </td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="B101" value="Absent" />
+                  Absent
+                </label>
+              </td>
+            </tr>
+            <tr data-roll="B102">
+              <td>B102</td>
+              <td>Elango</td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="B102" value="Present" />
+                  Present
+                </label>
+              </td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="B102" value="Absent" />
+                  Absent
+                </label>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="submit-b">Submit Attendance</button>
+        <button class="btn" id="clear-b">Clear</button>
+      </div>
+    </section>
+
+    <!-- CSE-C -->
+    <section id="cse-c" class="card hidden" role="region" aria-labelledby="title-c">
+      <div class="card-header">
+        <h2 id="title-c" class="card-title">CSE-C Attendance</h2>
+        <div class="timestamp" id="timestamp-c"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table aria-describedby="title-c">
+          <thead>
+            <tr>
+              <th scope="col">Roll No</th>
+              <th scope="col">Name</th>
+              <th scope="col">Present</th>
+              <th scope="col">Absent</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-c">
+            <!-- Add your CSE-C students here -->
+            <tr data-roll="C101">
+              <td>C101</td>
+              <td>Farhan</td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="C101" value="Present" />
+                  Present
+                </label>
+              </td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="C101" value="Absent" />
+                  Absent
+                </label>
+              </td>
+            </tr>
+            <tr data-roll="C102">
+              <td>C102</td>
+              <td>Gita</td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="C102" value="Present" />
+                  Present
+                </label>
+              </td>
+              <td>
+                <label class="radio">
+                  <input type="radio" name="C102" value="Absent" />
+                  Absent
+                </label>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="submit-c">Submit Attendance</button>
+        <button class="btn" id="clear-c">Clear</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Tab switching
+    const tabs = document.querySelectorAll('.tab-btn');
+    const sections = document.querySelectorAll('main section');
+
+    tabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabs.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const target = btn.dataset.target;
+        sections.forEach(sec => {
+          sec.id === target ? sec.classList.remove('hidden') : sec.classList.add('hidden');
+        });
+        // Update timestamp for non-A tabs with current time
+        if (target !== 'cse-a') {
+          const tsEl = document.querySelector(`#${target} .timestamp`);
+          if (tsEl) {
+            const now = new Date();
+            const time = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            const date = now.toLocaleDateString([], { month: '2-digit', day: '2-digit', year: 'numeric' });
+            tsEl.textContent = `${time} · ${date}`;
+          }
+        }
+      });
+    });
+
+    // Submit logic (demo)
+    function collectAttendance(tbodyId) {
+      const rows = document.querySelectorAll(`#${tbodyId} tr[data-roll]`);
+      const data = [];
+      rows.forEach(row => {
+        const roll = row.dataset.roll;
+        const name = row.children[1].textContent.trim();
+        const selected = row.querySelector(`input[name="${roll}"]:checked`);
+        data.push({ roll, name, status: selected ? selected.value : 'Unmarked' });
+      });
+      return data;
+    }
+
+    function handleSubmit(sectionKey) {
+      const tbodyId = `tbody-${sectionKey}`;
+      const attendance = collectAttendance(tbodyId);
+      // For now, just show a summary
+      alert(
+        `Submitted ${sectionKey.toUpperCase()}:\n\n` +
+        attendance.map(a => `${a.roll} - ${a.name}: ${a.status}`).join('\n')
+      );
+    }
+
+    function handleClear(sectionKey) {
+      const tbody = document.getElementById(`tbody-${sectionKey}`);
+      tbody.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+    }
+
+    document.getElementById('submit-a').addEventListener('click', () => handleSubmit('a'));
+    document.getElementById('submit-b').addEventListener('click', () => handleSubmit('b'));
+    document.getElementById('submit-c').addEventListener('click', () => handleSubmit('c'));
+
+    document.getElementById('clear-a').addEventListener('click', () => handleClear('a'));
+    document.getElementById('clear-b').addEventListener('click', () => handleClear('b'));
+    document.getElementById('clear-c').addEventListener('click', () => handleClear('c'));
+  </script>
+</body>
+</html>
